@@ -1,5 +1,7 @@
 name: tataruma
 
+x-database-url: &database-url postgres://tataruma:${POSTGRES_PASSWORD}@postgres:5432/tataruma
+
 services:
   postgres:
     image: postgres:18-alpine
@@ -28,7 +30,7 @@ services:
       dockerfile: infra/Dockerfile
       target: migrate
     environment:
-      DATABASE_URL: postgres://tataruma:${POSTGRES_PASSWORD}@postgres:5432/tataruma
+      DATABASE_URL: *database-url
     depends_on:
       postgres:
         condition: service_healthy
@@ -41,7 +43,7 @@ services:
     init: true
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgres://tataruma:${POSTGRES_PASSWORD}@postgres:5432/tataruma
+      DATABASE_URL: *database-url
       DB_POOL_MAX: "20"
       HOST: 0.0.0.0
       PORT: "3000"

@@ -1,5 +1,5 @@
 import { once } from "node:events";
-import { createServer, type AddressInfo, type Socket } from "node:net";
+import { connect, createServer, type AddressInfo, type Socket } from "node:net";
 import { expect } from "vitest";
 import { buildApp } from "../src/app.ts";
 import { test } from "./support/test-app.ts";
@@ -26,28 +26,55 @@ test("app tetap hidup tetapi tidak siap saat database mati di tengah jalan", asy
   expect(live.statusCode).toBe(200);
 });
 
-test("pengecekan siap tetap menjawab saat database menerima koneksi tetapi diam saja", async () => {
-  const sockets: Socket[] = [];
-  const silentDatabase = createServer((socket) => sockets.push(socket)).listen(0, "127.0.0.1");
-  await once(silentDatabase, "listening");
-  const { port } = silentDatabase.address() as AddressInfo;
-  const app = buildApp({ databaseUrl: `postgres://app:x@127.0.0.1:${port}/toko`, dbPoolMax: 5 });
+test("pengecekan siap gagal selama database diam saja, lalu pulih sendiri", async ({ database }) => {
+  await using network = await createUnreliableNetwork(database.url);
+  const app = buildApp({ databaseUrl: network.databaseUrl, dbPoolMax: 5 });
 
   try {
-    const [first, second] = await Promise.all([
-      app.inject({ url: "/health/ready" }),
-      app.inject({ url: "/health/ready" }),
-    ]);
+    network.silent = true;
+    const whileSilent = await app.inject({ url: "/health/ready" });
     const live = await app.inject({ url: "/health/live" });
+    network.silent = false;
+    const afterRecovery = await app.inject({ url: "/health/ready" });
 
-    expect(first.statusCode).toBe(503);
-    expect(second.statusCode).toBe(503);
+    expect(whileSilent.statusCode).toBe(503);
     expect(live.statusCode).toBe(200);
-    // Pengecekan yang datang bersamaan tidak boleh ikut menghabiskan pool.
-    expect(sockets).toHaveLength(1);
+    expect(afterRecovery.statusCode).toBe(200);
   } finally {
-    for (const socket of sockets) socket.destroy();
-    silentDatabase.close();
+    network.disconnectAll();
     await app.close();
   }
 });
+
+/** Perantara ke database asli. Saat `silent`, koneksi baru diterima tetapi tidak pernah dijawab. */
+async function createUnreliableNetwork(databaseUrl: string) {
+  const target = new URL(databaseUrl);
+  const sockets: Socket[] = [];
+  const track = (socket: Socket) => {
+    sockets.push(socket);
+    return socket.on("error", () => socket.destroy());
+  };
+  const network = {
+    silent: false,
+    databaseUrl: "",
+    disconnectAll: () => sockets.forEach((socket) => socket.destroy()),
+    async [Symbol.asyncDispose]() {
+      network.disconnectAll();
+      server.close();
+      await once(server, "close");
+    },
+  };
+  const server = createServer((client) => {
+    track(client);
+    if (network.silent) return;
+    const upstream = track(connect(Number(target.port), target.hostname));
+    client.pipe(upstream).pipe(client);
+  }).listen(0, "127.0.0.1");
+  await once(server, "listening");
+
+  const url = new URL(databaseUrl);
+  url.hostname = "127.0.0.1";
+  url.port = String((server.address() as AddressInfo).port);
+  network.databaseUrl = url.href;
+  return network;
+}

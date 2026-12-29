@@ -48,10 +48,15 @@ async function createTestDatabase(): Promise<TestDatabase> {
 async function runAsAdmin(sql: string): Promise<void> {
   const url = new URL(inject("templateDatabaseUrl"));
   url.pathname = "/postgres";
-  const client = new pg.Client({ connectionString: url.href });
+  await runSql(url.href, sql);
+}
+
+/** Menjalankan satu perintah SQL lewat koneksi sekali pakai. */
+export async function runSql(databaseUrl: string, sql: string) {
+  const client = new pg.Client({ connectionString: databaseUrl });
   await client.connect();
   try {
-    await client.query(sql);
+    return (await client.query<Record<string, unknown>>(sql)).rows;
   } finally {
     await client.end();
   }

@@ -11,10 +11,11 @@
     "db"
   ],
   "scripts": {
-    "up": "docker compose --env-file .env -f infra/compose.yaml up --build --wait",
-    "down": "docker compose --env-file .env -f infra/compose.yaml down",
-    "logs": "docker compose --env-file .env -f infra/compose.yaml logs --follow",
-    "reset": "docker compose --env-file .env -f infra/compose.yaml down --volumes && npm run up",
+    "compose": "docker compose --env-file .env -f infra/compose.yaml",
+    "up": "npm run compose -- up --build --wait",
+    "down": "npm run compose -- down",
+    "logs": "npm run compose -- logs --follow",
+    "reset": "npm run compose -- down --volumes && npm run up",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",

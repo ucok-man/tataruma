@@ -1,8 +1,7 @@
 import type { TypeBoxTypeProvider } from "@fastify/type-provider-typebox";
 import Fastify from "fastify";
 import { Type } from "typebox";
-import { createPool } from "./database.ts";
-import { createReadinessCheck } from "./readiness.ts";
+import { createPool, createReadinessPool } from "./database.ts";
 
 export interface AppOptions {
   databaseUrl: string;
@@ -17,11 +16,12 @@ export function buildApp({ databaseUrl, dbPoolMax, logger = false }: AppOptions)
   const app = Fastify({ logger }).withTypeProvider<TypeBoxTypeProvider>();
 
   const pool = createPool({ databaseUrl, dbPoolMax });
-  // Tanpa ini, koneksi menganggur yang diputus database akan mematikan seluruh proses.
-  pool.on("error", (error) => app.log.error({ err: error }, "Koneksi database terputus"));
-  app.addHook("onClose", () => pool.end());
-
-  const checkReadiness = createReadinessCheck(pool);
+  const readinessPool = createReadinessPool(databaseUrl);
+  for (const each of [pool, readinessPool]) {
+    // Tanpa ini, koneksi menganggur yang diputus database akan mematikan seluruh proses.
+    each.on("error", (error) => app.log.error({ err: error }, "Koneksi database terputus"));
+    app.addHook("onClose", () => each.end());
+  }
 
   app.get(
     "/health/live",
@@ -41,7 +41,7 @@ export function buildApp({ databaseUrl, dbPoolMax, logger = false }: AppOptions)
     },
     async (request, reply) => {
       try {
-        await checkReadiness();
+        await readinessPool.query("SELECT 1");
         return { status: "ready" as const };
       } catch (error) {
         request.log.warn({ err: error }, "App belum siap: database tidak bisa dipakai");
