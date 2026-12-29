@@ -1,0 +1,12 @@
+# Hanya yang tertulis di sini yang boleh masuk image, supaya .env tidak pernah ikut.
+*
+!package.json
+!package-lock.json
+!tsconfig.base.json
+!apps
+!db
+!infra/nginx.conf
+**/node_modules
+**/dist
+**/.env*
+**/.DS_Store

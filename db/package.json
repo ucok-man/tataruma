@@ -1,0 +1,13 @@
+{
+  "name": "@tataruma/db",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "migrate": "node-pg-migrate up --migrations-dir migrations",
+    "migrate:create": "node-pg-migrate create --migrations-dir migrations --migration-file-language sql"
+  },
+  "dependencies": {
+    "node-pg-migrate": "^9.0.1",
+    "pg": "^8.23.1"
+  }
+}

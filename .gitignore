@@ -1,2 +1,12 @@
 /.scratch/
 .DS_Store
+
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Berisi secret. Hanya contohnya yang boleh masuk git.
+.env
+.env.*
+!.env.example

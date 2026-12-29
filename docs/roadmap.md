@@ -2,7 +2,7 @@
 
 Peta ringkas dari bab 1 sampai 16. Rincian tiap bab ditulis di spec masing-masing di `.scratch/`. Arti istilah ada di [GLOSSARY.md](../GLOSSARY.md).
 
-Status: spec dan tiket initial state sudah ada di `.scratch/0001-initial-state/`, belum ada kode. Spec bab 1 (`.scratch/0002-bab-01/`) menunggu hasil ukur initial state.
+Status: spec dan tiket initial state sudah ada di `.scratch/0001-initial-state/`. Kerangka app (tiket 01) sudah berjalan, fitur toko belum ada. Spec bab 1 (`.scratch/0002-bab-01/`) menunggu hasil ukur initial state.
 
 ## Aturan main
 

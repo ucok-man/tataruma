@@ -1,0 +1,33 @@
+{
+  "name": "tataruma",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "workspaces": [
+    "apps/api",
+    "apps/web",
+    "db"
+  ],
+  "scripts": {
+    "up": "docker compose --env-file .env -f infra/compose.yaml up --build --wait",
+    "down": "docker compose --env-file .env -f infra/compose.yaml down",
+    "logs": "docker compose --env-file .env -f infra/compose.yaml logs --follow",
+    "reset": "docker compose --env-file .env -f infra/compose.yaml down --volumes && npm run up",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.5",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.1",
+    "typescript": "~6.0",
+    "typescript-eslint": "^8.79.0"
+  }
+}

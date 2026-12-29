@@ -1,0 +1,81 @@
+name: tataruma
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tataruma
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di file .env}
+      POSTGRES_DB: tataruma
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      # Lewat TCP, karena saat inisialisasi pertama PostgreSQL hanya membuka socket lokal.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "tataruma", "-d", "tataruma"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    # Kapasitas awal initial state. Dicatat bersama hasil uji beban.
+    cpus: 1
+    mem_limit: 1g
+
+  migrate:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+      target: migrate
+    environment:
+      DATABASE_URL: postgres://tataruma:${POSTGRES_PASSWORD}@postgres:5432/tataruma
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+      target: api
+    init: true
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://tataruma:${POSTGRES_PASSWORD}@postgres:5432/tataruma
+      DB_POOL_MAX: "20"
+      HOST: 0.0.0.0
+      PORT: "3000"
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/health/live"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    cpus: 1
+    mem_limit: 512m
+
+  web:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+      target: web
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    cpus: 0.5
+    mem_limit: 128m
+
+volumes:
+  postgres-data:

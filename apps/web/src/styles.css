@@ -1,0 +1,30 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: #1f2933;
+  background: #faf8f5;
+}
+
+main {
+  max-width: 40rem;
+  margin: 4rem auto;
+  padding: 0 1rem;
+}
+
+.status {
+  padding: 0.75rem 1rem;
+  border-left: 4px solid #9aa5b1;
+  background: #ffffff;
+}
+
+.status-ready {
+  border-color: #2f855a;
+}
+
+.status-not_ready {
+  border-color: #b7791f;
+}
+
+.status-unreachable {
+  border-color: #c53030;
+}
