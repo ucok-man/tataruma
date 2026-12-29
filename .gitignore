@@ -1,4 +1,7 @@
 /.scratch/
+
+# Teks asli buku, berhak cipta. Cukup ada di laptop.
+/docs/chapters/
 .DS_Store
 
 node_modules/
